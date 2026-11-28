@@ -361,6 +361,7 @@ final class NotyitanResolver {
     private func crypt(_ operation: CCOperation, _ input: Data) throws -> Data {
         let key = Self.hexToBytes(keyHex)
         var output = [UInt8](repeating: 0, count: input.count + 16)
+        let outputCount = output.count
         var outputLength = 0
         let status = key.withUnsafeBytes { keyPtr in
             input.withUnsafeBytes { inputPtr in
@@ -371,7 +372,7 @@ final class NotyitanResolver {
                             keyPtr.baseAddress, key.count,
                             nil,
                             inputPtr.baseAddress, input.count,
-                            outputPtr.baseAddress, output.count,
+                            outputPtr.baseAddress, outputCount,
                             &outputLength)
                 }
             }
