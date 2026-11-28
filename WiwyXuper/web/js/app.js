@@ -536,12 +536,12 @@
 
     var options = (item.options && item.options.length) ? item.options
       : [{ label: 'Opción 1', url: item.url, headers: item.headers || {} }];
-    var attempts = [];
+    var attempts = [], lastResolveError = '';
 
     function launch() {
       if (!state.player) { return; }
       if (!attempts.length) {
-        setPlayerStatus('No se pudo abrir la señal. Vuelve a intentar.');
+        setPlayerStatus('No se pudo abrir la señal.' + (lastResolveError ? ' ' + lastResolveError : ''));
         return;
       }
       call('openPlayer', { name: item.name || '', items: attempts }, function () {
@@ -572,7 +572,13 @@
       call('resolveLive', { url: u, headers: o.headers || item.headers || {} }, function (res) {
         state.prefetch[u] = { at: Date.now(), res: res };
         use(res);
-      }, function () { collect(i + 1); });
+      }, function (err) {
+        lastResolveError = (err && err.errorText) || 'error al resolver la señal';
+        if (/^https?:\/\//i.test(u)) {
+          attempts.push({ url: u, headers: o.headers || item.headers || {} });
+        }
+        collect(i + 1);
+      });
     }
 
     collect(0);
