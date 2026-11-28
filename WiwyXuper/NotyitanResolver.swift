@@ -79,7 +79,8 @@ final class NotyitanResolver {
 
         throttle()
         let snResp = try portalPost("v3/snToken", snBody)
-        guard let snToken = Self.stringValue(snResp["snToken"]), !snToken.isEmpty else {
+        let snToken = Self.stringValue(snResp["snToken"])
+        guard !snToken.isEmpty else {
             throw NSError(domain: "Notyitan", code: 2, userInfo: [NSLocalizedDescriptionKey: "El portal no devolvió snToken"])
         }
         var sn = Self.stringValue(snResp["sn"])
@@ -101,8 +102,9 @@ final class NotyitanResolver {
         provisional.sn = sn.lowercased()
         provisional.snToken = snToken
         let activeResp = try call("v8/active", fields: activeFields, baseFields: false, sessionState: provisional)
-        guard let userId = Self.stringValue(activeResp["userId"]), !userId.isEmpty,
-              let userToken = Self.stringValue(activeResp["userToken"]), !userToken.isEmpty else {
+        let userId = Self.stringValue(activeResp["userId"])
+        let userToken = Self.stringValue(activeResp["userToken"])
+        guard !userId.isEmpty, !userToken.isEmpty else {
             throw NSError(domain: "Notyitan", code: 3, userInfo: [NSLocalizedDescriptionKey: "El portal no activó el dispositivo"])
         }
 
@@ -453,11 +455,11 @@ final class NotyitanResolver {
 
     private func mac(from hex: String) -> String {
         var parts: [String] = []
-        var i = 0
-        while i < hex.count {
-            let end = hex.index(hex.startIndex, offsetBy: min(2, hex.count - i), limitedBy: hex.endIndex) ?? hex.endIndex
-            parts.append(String(hex[i..<end]))
-            i += 2
+        var idx = hex.startIndex
+        while idx < hex.endIndex {
+            let end = hex.index(idx, offsetBy: 2, limitedBy: hex.endIndex) ?? hex.endIndex
+            parts.append(String(hex[idx..<end]))
+            idx = end
         }
         return parts.joined(separator: ":")
     }
