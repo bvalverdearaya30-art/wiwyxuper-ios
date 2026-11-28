@@ -3,7 +3,6 @@ import AVKit
 import AVFoundation
 
 class PlayerViewController: UIViewController {
-    private let channelName: String
     private let urls: [String]
     private var index = 0
     private var player: AVPlayer?
@@ -11,16 +10,13 @@ class PlayerViewController: UIViewController {
     private var attemptTimer: Timer?
     private var lastError = ""
     private let playerVC = AVPlayerViewController()
-    private let titleLabel = UILabel()
     private let detailLabel = UILabel()
     private let backButton = UIButton(type: .system)
-    private let retryButton = UIButton(type: .system)
     var onClose: (() -> Void)?
 
     override var prefersStatusBarHidden: Bool { return true }
 
     init(name: String, items: [[String: Any]]) {
-        self.channelName = name
         var list: [String] = []
         for item in items {
             if let u = item["url"] as? String, !u.isEmpty, !list.contains(u) { list.append(u) }
@@ -50,86 +46,59 @@ class PlayerViewController: UIViewController {
             playerVC.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.text = channelName
-        titleLabel.textColor = UIColor(red: 1, green: 207/255, blue: 51/255, alpha: 1)
-        titleLabel.font = UIFont.boldSystemFont(ofSize: 18)
-        titleLabel.textAlignment = .center
-        titleLabel.backgroundColor = UIColor.black.withAlphaComponent(0.5)
-        titleLabel.layer.cornerRadius = 8
-        titleLabel.clipsToBounds = true
-        view.addSubview(titleLabel)
-        NSLayoutConstraint.activate([
-            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
-            titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            titleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
-            titleLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 34)
-        ])
-
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
         detailLabel.text = ""
-        detailLabel.textColor = UIColor(red: 1, green: 0.55, blue: 0.55, alpha: 1)
-        detailLabel.font = UIFont.systemFont(ofSize: 12)
+        detailLabel.textColor = UIColor(red: 1, green: 0.62, blue: 0.62, alpha: 1)
+        detailLabel.font = UIFont.systemFont(ofSize: 13)
         detailLabel.textAlignment = .center
-        detailLabel.numberOfLines = 2
-        detailLabel.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        detailLabel.numberOfLines = 3
+        detailLabel.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        detailLabel.layer.cornerRadius = 6
+        detailLabel.clipsToBounds = true
+        detailLabel.isHidden = true
         detailLabel.isUserInteractionEnabled = false
         view.addSubview(detailLabel)
         NSLayoutConstraint.activate([
-            detailLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
-            detailLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            detailLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 16)
+            detailLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 30),
+            detailLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -30),
+            detailLabel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -66)
         ])
 
         backButton.translatesAutoresizingMaskIntoConstraints = false
-        backButton.setTitle("‹ Volver a canales", for: .normal)
+        backButton.setTitle("‹", for: .normal)
         backButton.setTitleColor(.white, for: .normal)
-        backButton.titleLabel?.font = UIFont.boldSystemFont(ofSize: 17)
-        backButton.backgroundColor = UIColor(red: 0.66, green: 0.10, blue: 0.10, alpha: 0.92)
-        backButton.layer.cornerRadius = 10
-        backButton.contentEdgeInsets = UIEdgeInsets(top: 12, left: 22, bottom: 12, right: 22)
+        backButton.titleLabel?.font = UIFont.systemFont(ofSize: 34, weight: .light)
+        backButton.backgroundColor = UIColor.black.withAlphaComponent(0.22)
+        backButton.layer.cornerRadius = 20
+        backButton.alpha = 0.28
         backButton.addTarget(self, action: #selector(backTapped), for: .touchUpInside)
+        backButton.addTarget(self, action: #selector(backDown), for: .touchDown)
+        backButton.addTarget(self, action: #selector(backUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         view.addSubview(backButton)
         NSLayoutConstraint.activate([
-            backButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
-            backButton.centerXAnchor.constraint(equalTo: view.centerXAnchor)
-        ])
-
-        retryButton.translatesAutoresizingMaskIntoConstraints = false
-        retryButton.setTitle("Reintentar", for: .normal)
-        retryButton.setTitleColor(.white, for: .normal)
-        retryButton.titleLabel?.font = UIFont.boldSystemFont(ofSize: 15)
-        retryButton.backgroundColor = UIColor.black.withAlphaComponent(0.7)
-        retryButton.layer.cornerRadius = 10
-        retryButton.contentEdgeInsets = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)
-        retryButton.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
-        view.addSubview(retryButton)
-        NSLayoutConstraint.activate([
-            retryButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
-            retryButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
+            backButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
+            backButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            backButton.widthAnchor.constraint(equalToConstant: 40),
+            backButton.heightAnchor.constraint(equalToConstant: 40)
         ])
 
         tryNext()
     }
 
-    @objc private func backTapped() {
-        dismiss(animated: true)
-    }
-
-    @objc private func retryTapped() {
-        lastError = ""
-        index = 0
-        tryNext()
-    }
+    @objc private func backDown() { backButton.alpha = 0.9 }
+    @objc private func backUp() { backButton.alpha = 0.28 }
+    @objc private func backTapped() { dismiss(animated: true) }
 
     private func tryNext() {
         attemptTimer?.invalidate()
         attemptTimer = nil
         statusObservation = nil
+        detailLabel.isHidden = true
+        detailLabel.text = ""
 
         if index >= urls.count {
-            titleLabel.text = "No se pudo abrir la señal"
-            detailLabel.text = lastError.isEmpty ? "Prueba otra opción o vuelve a elegir un canal." : lastError
+            detailLabel.text = lastError.isEmpty ? "No se pudo abrir la señal." : lastError
+            detailLabel.isHidden = false
             return
         }
         let raw = urls[index]
@@ -140,8 +109,6 @@ class PlayerViewController: UIViewController {
             return
         }
 
-        titleLabel.text = "Abriendo \(channelName)… (\(index)/\(urls.count))"
-        detailLabel.text = "\(url.scheme ?? "?")://\(url.host ?? "")"
         let item = AVPlayerItem(url: url)
         var handled = false
 
@@ -149,7 +116,8 @@ class PlayerViewController: UIViewController {
             guard let self = self, !handled else { return }
             if observed.status == .failed {
                 handled = true
-                self.lastError = observed.error?.localizedDescription ?? "error desconocido en el reproductor"
+                let reason = observed.error?.localizedDescription ?? "error desconocido"
+                self.lastError = reason + " · " + (url.host ?? "")
                 DispatchQueue.main.async { self.tryNext() }
             } else if observed.status == .readyToPlay {
                 handled = true
@@ -157,8 +125,7 @@ class PlayerViewController: UIViewController {
                 self.attemptTimer?.invalidate()
                 self.attemptTimer = nil
                 DispatchQueue.main.async {
-                    self.titleLabel.text = self.channelName
-                    self.detailLabel.text = ""
+                    self.detailLabel.isHidden = true
                     self.player?.play()
                 }
             }
@@ -172,7 +139,7 @@ class PlayerViewController: UIViewController {
         attemptTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: false) { [weak self] _ in
             guard let self = self, !handled else { return }
             handled = true
-            self.lastError = "Tiempo de espera agotado en esta opción"
+            self.lastError = "Tiempo de espera agotado · " + (url.host ?? "")
             DispatchQueue.main.async { self.tryNext() }
         }
     }

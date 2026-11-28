@@ -306,6 +306,15 @@
     for (i = 0; i < TABS.length; i++) {
       if (state.tab === TABS[i][0]) { state.tabIndex = i; }
     }
+    updateBackNav();
+  }
+
+  function updateBackNav() {
+    var el = $('back-nav');
+    if (!el) { return; }
+    var show = !state.player && (!!state.folder || state.tab === 'search' ||
+      state.tab === 'settings' || state.tab === 'favorites');
+    el.className = show ? 'back-nav focusable show' : 'back-nav focusable';
   }
 
   function card(item, kind, index) {
@@ -314,7 +323,7 @@
     var sub = kind === 'folder'
       ? (item.count + ' canales')
       : (item.country || item.group || item.category || item.league || '');
-    var src = /^https?:\/\//i.test(img) ? img : (img ? img : 'assets/brand.png');
+    var src = /^https?:\/\//i.test(img) ? img : (img ? img : 'brand.png');
     return '<div class="card focusable" data-kind="' + kind + '" data-id="' + esc(item.id || '') +
       '" data-index="' + index + '" tabindex="-1"><div class="thumb"><img src="' + esc(src) + '" alt=""></div>' +
       '<div class="name">' + esc(title) + '</div><div class="sub">' + esc(sub) + '</div></div>';
@@ -532,6 +541,7 @@
     state.current = item;
     state.player = true;
     $('stage').className = 'player';
+    updateBackNav();
     setPlayerStatus('Abriendo ' + (item.name || 'canal') + '…');
 
     var options = (item.options && item.options.length) ? item.options
@@ -591,6 +601,7 @@
     state.player = false;
     setPlayerStatus('');
     $('stage').className = '';
+    updateBackNav();
   }
 
   function clearFiltersAndHome() {
@@ -921,6 +932,22 @@
         renderSearchResults();
       }
     }, false);
+    var touchX = 0, touchY = 0;
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches.length === 1) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!e.changedTouches || !e.changedTouches.length || state.player || state.menuOpen) { return; }
+      var dx = e.changedTouches[0].clientX - touchX;
+      var dy = e.changedTouches[0].clientY - touchY;
+      if (dx > 90 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        clearFiltersAndHome();
+        e.preventDefault();
+      }
+    }, { passive: false });
     setInterval(tick, 30000);
     tick();
     renderTabs();
