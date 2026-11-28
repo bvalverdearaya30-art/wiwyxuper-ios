@@ -11,11 +11,43 @@ final class WiwyBridge: NSObject, WKScriptMessageHandler {
     static let bootstrapScript = #"""
 (function () {
   var seq = 0, cbs = {};
+  function normalizeCatalog(raw) {
+    if (!raw || raw.returnValue) { return raw; }
+    var ch = raw.channels || [], i, countries = [], counts = {}, sports = 0, c, src, g, cat;
+    for (i = 0; i < ch.length; i++) {
+      c = ch[i];
+      if (!c.url && c.options && c.options.length && c.options[0].url) { c.url = c.options[0].url; }
+      if (c.country && countries.indexOf(c.country) < 0) { countries.push(c.country); }
+      src = c.source || '';
+      if (src) { counts[src] = (counts[src] || 0) + 1; }
+      g = String(c.group || '').toLowerCase();
+      cat = String(c.category || '').toLowerCase();
+      if (g === 'deportes' || cat === 'deportes') { sports++; }
+    }
+    countries.sort();
+    return { returnValue: true, version: '2.0.7', channels: ch, countries: countries,
+             sources: { total: ch.length, sports: sports, counts: counts } };
+  }
   window.WiwyNative = {
     call: function (method, params, ok, fail, timeoutMs) {
-      if (method === 'catalog' && window.__WIWY_CATALOG__) {
-        setTimeout(function () { if (ok) ok(window.__WIWY_CATALOG__); }, 0);
-        return;
+      if (method === 'catalog') {
+        if (window.__WIWY_CATALOG__) {
+          setTimeout(function () { if (ok) ok(normalizeCatalog(window.__WIWY_CATALOG__)); }, 0);
+          return;
+        }
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', 'all-catalog.json', true);
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) { return; }
+            if (xhr.status === 200 || xhr.status === 0) {
+              try { if (ok) { ok(normalizeCatalog(JSON.parse(xhr.responseText))); return; } } catch (e) { }
+            }
+            if (fail) { fail({ errorText: 'catalogo local no disponible' }); }
+          };
+          xhr.send();
+          return;
+        } catch (e) { }
       }
       var id = 'cb' + (++seq);
       cbs[id] = {
