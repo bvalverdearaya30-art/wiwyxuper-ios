@@ -12,7 +12,9 @@ targets:
     sources:
       - path: WiwyXuper
         excludes:
-          - "web/**/*.md"
+          - "web/**"
+          - "all-catalog.json"
+          - "Assets.xcassets/**"
     resources:
       - path: WiwyXuper/Assets.xcassets
       - path: WiwyXuper/all-catalog.json

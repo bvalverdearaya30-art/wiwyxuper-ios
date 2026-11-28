@@ -31,6 +31,9 @@ cp -R "$APP" "$PAYLOAD/WiwyXuper.app"
 rm -rf "$PAYLOAD/WiwyXuper.app/_CodeSignature"
 rm -f "$PAYLOAD/WiwyXuper.app/CodeResources" 2>/dev/null || true
 
+echo "APP_BUNDLE_FILES:"
+find "$PAYLOAD/WiwyXuper.app" -maxdepth 4 -type f | sort
+
 (cd "$ROOT/build" && zip -qry "$IPA" Payload)
 
 echo "IPA=$IPA"
