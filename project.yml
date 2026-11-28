@@ -1,0 +1,56 @@
+name: WiwyXuper
+options:
+  bundleIdPrefix: com.wiwyxuper
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+targets:
+  WiwyXuper:
+    type: application
+    platform: iOS
+    sources:
+      - path: WiwyXuper
+        excludes:
+          - "web/**/*.md"
+    resources:
+      - path: WiwyXuper/Assets.xcassets
+      - path: WiwyXuper/all-catalog.json
+      - path: WiwyXuper/web
+        type: folder
+    info:
+      path: WiwyXuper/Info.plist
+      properties:
+        CFBundleDisplayName: WiwyXuper
+        CFBundleName: WiwyXuper
+        CFBundleIdentifier: com.wiwyxuper.deportivos
+        CFBundleShortVersionString: "2.0.7"
+        CFBundleVersion: "207"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities:
+          - arm64
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsArbitraryLoadsInWebContent: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      configs:
+        Debug:
+          CODE_SIGNING_ALLOWED: NO
+          CODE_SIGNING_REQUIRED: NO
+          CODE_SIGN_STYLE: Manual
+          SWIFT_VERSION: "5.0"
+          TARGETED_DEVICE_FAMILY: "1,2"
+        Release:
+          CODE_SIGNING_ALLOWED: NO
+          CODE_SIGNING_REQUIRED: NO
+          CODE_SIGN_STYLE: Manual
+          SWIFT_VERSION: "5.0"
+          TARGETED_DEVICE_FAMILY: "1,2"
+          VALIDATE_PRODUCT: NO

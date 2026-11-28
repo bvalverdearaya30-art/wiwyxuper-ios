@@ -1,0 +1,29 @@
+name: Build WiwyXuper unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned IPA
+        run: chmod +x Scripts/build_unsigned_ipa.sh && ./Scripts/build_unsigned_ipa.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiwyXuper_2.0.7_unsigned_ipa
+          path: build/WiwyXuper_2.0.7_unsigned.ipa
+          if-no-files-found: error
