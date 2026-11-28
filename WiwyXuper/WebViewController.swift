@@ -4,6 +4,7 @@ import WebKit
 class WebViewController: UIViewController, WKUIDelegate {
     let webView: WKWebView
     let bridge = WiwyBridge()
+    private let statusLabel = UILabel()
 
     override var prefersStatusBarHidden: Bool { return true }
 
@@ -12,6 +13,13 @@ class WebViewController: UIViewController, WKUIDelegate {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(bridge, name: "wiwy")
+        if let catalogScript = CatalogService.bootstrapScriptSource() {
+            config.userContentController.addUserScript(WKUserScript(
+                source: catalogScript,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
         config.userContentController.addUserScript(WKUserScript(
             source: WiwyBridge.bootstrapScript,
             injectionTime: .atDocumentStart,
@@ -39,10 +47,35 @@ class WebViewController: UIViewController, WKUIDelegate {
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        bridge.start()
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+        statusLabel.text = "WiwyXuper 2.0.7 · iniciando…"
+        statusLabel.textColor = .white
+        statusLabel.font = UIFont.systemFont(ofSize: 14, weight: .medium)
+        statusLabel.backgroundColor = UIColor.black.withAlphaComponent(0.65)
+        statusLabel.textAlignment = .center
+        statusLabel.numberOfLines = 2
+        statusLabel.isUserInteractionEnabled = false
+        view.addSubview(statusLabel)
+        NSLayoutConstraint.activate([
+            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            statusLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
+            statusLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 26)
+        ])
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.bridge.start()
+        }
         let base = Bundle.main.bundleURL
         let page = base.appendingPathComponent("index.html")
         webView.loadFileURL(page, allowingReadAccessTo: base)
+    }
+
+    func setStatus(_ text: String, hide: Bool = false) {
+        DispatchQueue.main.async {
+            self.statusLabel.text = text
+            self.statusLabel.isHidden = hide
+        }
     }
 
     func presentPlayer(name: String, items: [[String: Any]]) {

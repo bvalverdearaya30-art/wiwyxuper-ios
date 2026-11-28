@@ -13,6 +13,10 @@ final class WiwyBridge: NSObject, WKScriptMessageHandler {
   var seq = 0, cbs = {};
   window.WiwyNative = {
     call: function (method, params, ok, fail, timeoutMs) {
+      if (method === 'catalog' && window.__WIWY_CATALOG__) {
+        setTimeout(function () { if (ok) ok(window.__WIWY_CATALOG__); }, 0);
+        return;
+      }
       var id = 'cb' + (++seq);
       cbs[id] = {
         ok: ok,
@@ -71,11 +75,18 @@ final class WiwyBridge: NSObject, WKScriptMessageHandler {
                     "returnValue": false,
                     "errorText": error.localizedDescription
                 ]
+                if method == "catalog" {
+                    self.owner?.setStatus("Error catálogo: \(error.localizedDescription)")
+                }
             }
             let data = try? JSONSerialization.data(withJSONObject: result, options: [])
             let json = data.map { String(data: $0, encoding: .utf8) ?? "{}" } ?? "{}"
             DispatchQueue.main.async {
-                self.owner?.webView.evaluateJavaScript("WiwyNative.respond(\(json));")
+                self.owner?.webView.evaluateJavaScript("WiwyNative.respond(\(json));") { _, error in
+                    if let error = error {
+                        self.owner?.setStatus("Error puente: \(error.localizedDescription)")
+                    }
+                }
             }
         }
     }
@@ -97,7 +108,10 @@ final class WiwyBridge: NSObject, WKScriptMessageHandler {
             ]
 
         case "catalog":
-            return try catalog.catalog(force: (params["force"] as? Bool) ?? false)
+            let result = try catalog.catalog(force: (params["force"] as? Bool) ?? false)
+            let count = (result["channels"] as? [[String: Any]])?.count ?? 0
+            owner?.setStatus("Catálogo listo · \(count) canales", hide: true)
+            return result
 
         case "countries", "categories", "channels", "search", "movies", "events":
             return try catalog.catalog(force: false)

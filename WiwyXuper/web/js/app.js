@@ -42,6 +42,12 @@
     if (state.toastTimer) { clearTimeout(state.toastTimer); }
     state.toastTimer = setTimeout(function () { el.className = ''; }, ms || 3500);
   }
+  function fatal(msg) {
+    var el = $('fatal');
+    if (!el) { return; }
+    el.innerHTML = esc(msg);
+    el.className = 'show';
+  }
   function norm(s) {
     return String(s == null ? '' : s).toLowerCase()
       .replace(/[áàäâã]/g, 'a').replace(/[éèëê]/g, 'e')
@@ -152,7 +158,9 @@
       cb(res);
     }, function (err) {
       state.loading = false;
-      toast('No se pudo cargar el catálogo: ' + (err.errorText || 'error'));
+      var detail = (err && err.errorText) || 'error';
+      fatal('No se pudo cargar el catálogo: ' + detail);
+      toast('No se pudo cargar el catálogo: ' + detail);
       if (cb) { cb(null); }
     }, 120000);
   }
@@ -910,6 +918,11 @@
     setInterval(tick, 30000);
     tick();
     renderTabs();
+    setTimeout(function () {
+      if (!state.catalog && !(window.WiwyNative && window.WiwyNative.call)) {
+        fatal('Puente nativo no disponible. Reinicia la app o reinstala el IPA.');
+      }
+    }, 5000);
     loadCatalog(false, function () {
       showTab('folders');
       call('ping', {}, function (res) {

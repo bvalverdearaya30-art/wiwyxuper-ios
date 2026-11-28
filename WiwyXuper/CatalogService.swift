@@ -68,4 +68,11 @@ final class CatalogService {
             .replacingOccurrences(of: "ñ", with: "n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    static func bootstrapScriptSource() -> String? {
+        guard let result = try? CatalogService().catalog(),
+              let data = try? JSONSerialization.data(withJSONObject: result, options: []),
+              let json = String(data: data, encoding: .utf8) else { return nil }
+        return "window.__WIWY_CATALOG__ = \(json);"
+    }
 }
