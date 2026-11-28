@@ -41,7 +41,7 @@ class WebViewController: UIViewController, WKUIDelegate {
 
         bridge.start()
         let base = Bundle.main.bundleURL
-        let page = base.appendingPathComponent("web/index.html")
+        let page = base.appendingPathComponent("index.html")
         webView.loadFileURL(page, allowingReadAccessTo: base)
     }
 
